@@ -1,10 +1,13 @@
 name: GLaDOS Read-only Check
 
 on:
-  # 每天 UTC 00:00 运行，即北京时间 08:00
+  # UTC 04:00 = 北京时间 12:00
+  # UTC 15:00 = 北京时间 23:00
   schedule:
-    - cron: '0 0 * * *'
-  # 允许手动运行；无论何种触发方式，脚本都只执行只读检查
+    - cron: '0 4 * * *'
+    - cron: '0 15 * * *'
+
+  # 手动运行也只执行只读检查
   workflow_dispatch:
 
 permissions:
@@ -19,6 +22,7 @@ jobs:
     name: GLaDOS read-only status check
     runs-on: ubuntu-latest
     timeout-minutes: 5
+
     steps:
       - name: 获取仓库代码
         uses: actions/checkout@v4
