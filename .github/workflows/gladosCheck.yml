@@ -1,38 +1,24 @@
-name: Auto Check
+name: GLaDOS Read-only Check
 
 on:
-  # 每天 UTC 00:00 运行，即台湾时间 08:00
+  # 每天 UTC 00:00 运行，即北京时间 08:00
   schedule:
     - cron: '0 0 * * *'
-
-  # 仅供人工触发只读检查；默认不执行真实签到
+  # 允许手动运行；无论何种触发方式，脚本都只执行只读检查
   workflow_dispatch:
-    inputs:
-      check_cookie_only:
-        description: '仅检查 Cookie 是否注入，不访问 GLaDOS'
-        required: false
-        type: boolean
-        default: false
-      check_status_only:
-        description: '只读检查登录状态和积分流水，不执行签到'
-        required: false
-        type: boolean
-        default: false
 
 permissions:
   contents: read
 
-# 防止定时任务与手动运行同时执行
 concurrency:
-  group: glados-checkin
+  group: glados-readonly-check
   cancel-in-progress: false
 
 jobs:
-  build:
-    name: GLaDOS check-in
+  check:
+    name: GLaDOS read-only status check
     runs-on: ubuntu-latest
     timeout-minutes: 5
-
     steps:
       - name: 获取仓库代码
         uses: actions/checkout@v4
@@ -47,11 +33,9 @@ jobs:
           python -m pip install --upgrade pip
           pip install requests
 
-      - name: 执行签到或只读检查
+      - name: 只读检查 GLaDOS 状态
         run: python checkin.py
         env:
           SERVERCHAN_SENDKEY: ${{ secrets.SERVERCHAN_SENDKEY }}
           GLADOS_COOKIE: ${{ secrets.GLADOS_COOKIES }}
           GLADOS_USER_AGENT: ${{ vars.GLADOS_USER_AGENT }}
-          CHECK_COOKIE_ONLY: ${{ github.event_name == 'workflow_dispatch' && inputs.check_cookie_only && '1' || '0' }}
-          CHECK_STATUS_ONLY: ${{ github.event_name == 'workflow_dispatch' && inputs.check_status_only && '1' || '0' }}
